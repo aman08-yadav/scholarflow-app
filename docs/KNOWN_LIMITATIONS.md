@@ -5,9 +5,22 @@ measured; anything unmeasured is labelled as unmeasured.
 
 ## OCR
 
-- **No accuracy claim yet.** The full 468-run benchmark (156 documents × clean /
-  scanned / photo) has not finished. Only per-document spot checks exist so far,
-  and those are reported in the final report, not here.
+- **Measured so far on 60 of 156 documents** (marksheets and Aadhaar-type IDs,
+  all three languages, 180 runs):
+
+  | Condition | CER | Field accuracy | Mean confidence | ms/page |
+  |---|---|---|---|---|
+  | clean PDF | 0.000 | 87.2% | 100.0 | 176 |
+  | scanned PDF | 0.078 | 97.3% | 92.8 | 6875 |
+  | phone photo | 0.143 | 95.9% | 89.9 | 6404 |
+
+  The full-corpus run is still pending, so these are not final figures.
+
+- **Digital Hindi and Punjabi PDFs are the weakest path**: 76.3% and 80.8% field
+  accuracy against 100% for English. The cause is PyMuPDF returning glyph order
+  rather than logical order for shaped Indic text; scans of the same documents
+  score 94.7% and 100%, so the engine is not at fault. Planned fix: re-OCR the
+  rendered page when a text layer contains Indic codepoints.
 - **Indic conjuncts render mechanically in the corpus.** MuPDF's HTML engine
   prints `जन्म` with an explicit halant rather than the ligature a printed form
   uses. Real Hindi and Punjabi print will therefore differ from this corpus.
