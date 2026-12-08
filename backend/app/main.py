@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import time
+
+import cv2
+import numpy as np
+from fastapi import FastAPI, File, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+
+from .config import get_settings
+from .ocr import OcrError, ocr_bytes
+from .ocr.pipeline import build_providers
+
+settings = get_settings()
+
+app = FastAPI(
+    title="ScholarFlow OCR",
+    version="0.1.0",
+    description="Document OCR with per-word boxes, quality scoring and honest failure states.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+
+def _self_test_note() -> np.ndarray:
+    """A page we can read from memory, so health reflects the engine, not disk."""
+    image = np.full((320, 1100, 3), 255, dtype=np.uint8)
+    cv2.putText(
+        image, "SCHOLARFLOW SELF TEST", (40, 130), cv2.FONT_HERSHEY_SIMPLEX, 2.2, (0, 0, 0), 6
+    )
+    cv2.putText(
+        image, "ROLL 2024/117  MARKS 478", (40, 240), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0, 0, 0), 4
+    )
+    return image
+
+
+@app.get("/health/live")
+def live() -> dict:
+    return {"status": "alive"}
+
+
+@app.get("/health")
+def health() -> dict:
+    primary, fallback = build_providers(settings)
+    primary_ok, primary_detail = primary.available()
+    fallback_ok, fallback_detail = fallback.available()
+
+    self_test: dict = {"ran": False}
+    if primary_ok:
+        started = time.perf_counter()
+        output = primary.read(_self_test_note(), "eng")
+        self_test = {
+            "ran": True,
+            "ok": "SCHOLARFLOW" in output.text.upper() and "478" in output.text,
+            "text": output.text.strip(),
+            "confidence": round(output.confidence, 2),
+            "elapsed_ms": int((time.perf_counter() - started) * 1000),
+        }
+
+    healthy = primary_ok and bool(self_test.get("ok"))
+    payload = {
+        "status": "ok" if healthy else "degraded",
+        "engines": [
+            {
+                "name": primary.name,
+                "available": primary_ok,
+                "detail": primary_detail,
+                "languages": sorted(primary.supported_languages),
+            },
+            {
+                "name": fallback.name,
+                "available": fallback_ok,
+                "detail": fallback_detail,
+                "languages": sorted(fallback.supported_languages),
+            },
+        ],
+        "selected_engine": settings.ocr_engine,
+        "languages": settings.ocr_languages,
+        "self_test": self_test,
+        "limits": {
+            "max_file_bytes": settings.max_file_bytes,
+            "max_pages": settings.max_pages,
+            "review_confidence": settings.review_confidence,
+            "review_quality": settings.review_quality,
+        },
+    }
+    return JSONResponse(payload, status_code=200 if healthy else 503)
+
+
+@app.post("/ocr")
+async def ocr(file: UploadFile = File(...)):
+    data = await file.read()
+    try:
+        result = await run_in_threadpool(ocr_bytes, data, file.filename or "upload")
+    except OcrError as error:
+        return JSONResponse(status_code=422, content=error.to_dict())
+    return result.to_dict()

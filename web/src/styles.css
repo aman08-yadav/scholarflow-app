@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/* One committed direction: paper and ink, with a single vermilion accent.
+   These tokens are the design system the dashboards will reuse later. */
+@theme {
+  --color-paper: #f6f1e7;
+  --color-paper-raised: #fffdf8;
+  --color-ink: #16233a;
+  --color-ink-soft: #45536b;
+  --color-ink-faint: #7a8699;
+  --color-rule: #d9d0c1;
+  --color-vermilion: #c3451f;
+  --color-vermilion-soft: #f7ded4;
+  --color-paddy: #4a6b4f;
+  --color-paddy-soft: #dfe8dd;
+
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body: "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  @theme {
+    --color-paper: #12161d;
+    --color-paper-raised: #1a202a;
+    --color-ink: #ece7dd;
+    --color-ink-soft: #aab4c4;
+    --color-ink-faint: #7d8798;
+    --color-rule: #2c3540;
+    --color-vermilion: #ef7a4f;
+    --color-vermilion-soft: #3a2118;
+    --color-paddy: #8fbb96;
+    --color-paddy-soft: #1f2b21;
+  }
+}
+
+html {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+::selection {
+  background: var(--color-vermilion);
+  color: var(--color-paper-raised);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

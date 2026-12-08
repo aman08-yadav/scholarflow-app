@@ -1,0 +1,4 @@
+# Optional second engine, installed only in the "fallback" image variant.
+# RapidOCR runs on ONNX Runtime and covers Latin scripts well; it has no
+# Devanagari or Gurmukhi models, so it is a fallback for English documents only.
+rapidocr-onnxruntime==1.3.24

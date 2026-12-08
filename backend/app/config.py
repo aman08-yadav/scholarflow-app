@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="SF_", env_file=".env", extra="ignore")
+
+    # "tesseract" is the only engine that ships in the base image; "rapidocr"
+    # becomes selectable once requirements-fallback.txt is installed.
+    ocr_engine: str = "tesseract"
+    ocr_fallback_engine: str = "rapidocr"
+    ocr_languages: str = "eng+hin+pan"
+    ocr_psm_candidates: str = "3,4,6"
+
+    max_file_bytes: int = 5 * 1024 * 1024
+    max_pages: int = 10
+    # Below this word-confidence average a document is not silently accepted.
+    review_confidence: float = 60.0
+    # Below this image-quality score the page is flagged for a retake.
+    review_quality: float = 0.45
+
+    cors_origins: list[str] = ["http://localhost:3000"]
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _parse_origins(cls, value: object) -> object:
+        """Accept a JSON array, or a comma-separated string, or a Python list.
+
+        A plain JSON parse of `http://a,http://b` throws, which is the failure
+        that broke the earlier build; parse CSV as a fallback instead of crashing.
+        """
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                return json.loads(raw)
+            return [part.strip() for part in raw.split(",") if part.strip()]
+        return value
+
+    @property
+    def psm_candidates(self) -> list[int]:
+        return [int(part) for part in self.ocr_psm_candidates.split(",") if part.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

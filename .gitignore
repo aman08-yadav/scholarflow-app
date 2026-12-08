@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+
+# local artefacts
+.logs/
+screenshots/
+test-results/
+playwright-report/
+corpus/out/
+.DS_Store
