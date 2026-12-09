@@ -1,0 +1,23 @@
+{
+  "scheme": "merit-means-sample",
+  "from_version": 1,
+  "to_version": 2,
+  "changes": [
+    {
+      "rule_id": "income",
+      "change": "changed",
+      "fields": [
+        "description",
+        "value"
+      ],
+      "before": {
+        "description": "Annual family income at most Rs 2,50,000",
+        "value": 250000
+      },
+      "after": {
+        "description": "Annual family income at most Rs 2,00,000",
+        "value": 200000
+      }
+    }
+  ]
+}

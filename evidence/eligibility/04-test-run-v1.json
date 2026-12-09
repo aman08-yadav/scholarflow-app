@@ -1,0 +1,548 @@
+{
+  "scheme": {
+    "scheme": "merit-means-sample",
+    "name": "Merit-cum-Means Scholarship (SAMPLE)",
+    "version": 1,
+    "label": "SAMPLE SCHEME - illustrative thresholds",
+    "notes": "Sample thresholds only. Copy the limits from the official guidelines first.",
+    "rules": [
+      {
+        "id": "income",
+        "description": "Annual family income at most Rs 2,50,000",
+        "field": "annual_income",
+        "op": "<=",
+        "value": 250000,
+        "source_doc": "income_certificate",
+        "severity": "HARD",
+        "weight": 1,
+        "on_missing": "UNKNOWN"
+      },
+      {
+        "id": "marks",
+        "description": "At least 60% in the last qualifying exam",
+        "field": "percentage",
+        "op": ">=",
+        "value": 60,
+        "source_doc": "marksheet",
+        "severity": "HARD",
+        "weight": 1,
+        "on_missing": "UNKNOWN"
+      },
+      {
+        "id": "age",
+        "description": "Age 16 to 25 on 1 July of the application year",
+        "field": "age_on_cutoff",
+        "op": "between",
+        "value": [
+          16,
+          25
+        ],
+        "source_doc": "identity",
+        "severity": "HARD",
+        "weight": 1,
+        "on_missing": "UNKNOWN",
+        "cutoff": "07-01"
+      },
+      {
+        "id": "domicile",
+        "description": "Domicile in Punjab",
+        "field": "state",
+        "op": "in",
+        "value": [
+          "Punjab"
+        ],
+        "source_doc": "identity",
+        "severity": "HARD",
+        "weight": 1,
+        "on_missing": "UNKNOWN"
+      },
+      {
+        "id": "year_of_passing",
+        "description": "Passed in the current year or the year before",
+        "field": "year_of_passing",
+        "op": ">=",
+        "value": "current_year-1",
+        "source_doc": "marksheet",
+        "severity": "HARD",
+        "weight": 1,
+        "on_missing": "UNKNOWN"
+      },
+      {
+        "id": "income_certificate_fresh",
+        "description": "Income certificate issued within the last 365 days",
+        "field": "issue_date",
+        "op": "date_within_days",
+        "value": 365,
+        "source_doc": "income_certificate",
+        "severity": "HARD",
+        "weight": 1,
+        "on_missing": "UNKNOWN"
+      },
+      {
+        "id": "required_documents",
+        "description": "Marksheet and income certificate are both present",
+        "field": "documents_present",
+        "op": "contains_all",
+        "value": [
+          "marksheet",
+          "income_certificate"
+        ],
+        "source_doc": null,
+        "severity": "HARD",
+        "weight": 1,
+        "on_missing": "UNKNOWN"
+      },
+      {
+        "id": "identity_document",
+        "description": "One identity document: Aadhaar or PAN",
+        "field": "documents_present",
+        "op": "contains_any",
+        "value": [
+          "aadhaar",
+          "pan"
+        ],
+        "source_doc": null,
+        "severity": "HARD",
+        "weight": 1,
+        "on_missing": "UNKNOWN"
+      },
+      {
+        "op": "AND",
+        "rules": [
+          {
+            "id": "identity_name_match",
+            "description": "The name matches across the documents",
+            "field": "name_score",
+            "op": ">=",
+            "value": 0.85,
+            "source_doc": "identity",
+            "severity": "HARD",
+            "weight": 1,
+            "on_missing": "UNKNOWN"
+          },
+          {
+            "id": "identity_dob_match",
+            "description": "The date of birth matches across the documents",
+            "field": "dob_equal",
+            "op": "==",
+            "value": true,
+            "source_doc": "identity",
+            "severity": "HARD",
+            "weight": 1,
+            "on_missing": "UNKNOWN"
+          }
+        ]
+      },
+      {
+        "id": "high_marks",
+        "description": "Higher marks rank an application higher",
+        "field": "percentage",
+        "op": ">=",
+        "value": 75,
+        "source_doc": "marksheet",
+        "severity": "SOFT",
+        "weight": 3,
+        "on_missing": "UNKNOWN"
+      },
+      {
+        "id": "low_income",
+        "description": "Lower income ranks an application higher",
+        "field": "annual_income",
+        "op": "<=",
+        "value": 100000,
+        "source_doc": "income_certificate",
+        "severity": "SOFT",
+        "weight": 2,
+        "on_missing": "UNKNOWN"
+      }
+    ],
+    "disclaimer": "Sample thresholds for demonstration. Copy the limits from the official scheme guidelines before any real use. A human decides every application."
+  },
+  "outcome": "LIKELY_ELIGIBLE",
+  "score": 60,
+  "consistency": {
+    "passed": true,
+    "status": "PASSED",
+    "name_score": 0.97,
+    "dob_match": true,
+    "guardian_score": null,
+    "threshold": 0.85,
+    "compared_docs": [],
+    "issues": []
+  },
+  "rules": [
+    {
+      "rule_id": "income",
+      "description": "Annual family income at most Rs 2,50,000",
+      "field": "annual_income",
+      "source_doc": "income_certificate",
+      "operator": "<=",
+      "expected": "<= 250000",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": 220000,
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "marks",
+      "description": "At least 60% in the last qualifying exam",
+      "field": "percentage",
+      "source_doc": "marksheet",
+      "operator": ">=",
+      "expected": ">= 60",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": 77.4,
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "age",
+      "description": "Age 16 to 25 on 1 July of the application year",
+      "field": "age_on_cutoff",
+      "source_doc": "identity",
+      "operator": "between",
+      "expected": "between 16 and 25",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": 21,
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "domicile",
+      "description": "Domicile in Punjab",
+      "field": "state",
+      "source_doc": "identity",
+      "operator": "in",
+      "expected": "one of punjab",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": "Punjab",
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "year_of_passing",
+      "description": "Passed in the current year or the year before",
+      "field": "year_of_passing",
+      "source_doc": "marksheet",
+      "operator": ">=",
+      "expected": ">= current_year-1",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": 2025,
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "income_certificate_fresh",
+      "description": "Income certificate issued within the last 365 days",
+      "field": "issue_date",
+      "source_doc": "income_certificate",
+      "operator": "date_within_days",
+      "expected": "dated within the last 365 days",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": "2026-02-10",
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "required_documents",
+      "description": "Marksheet and income certificate are both present",
+      "field": "documents_present",
+      "source_doc": null,
+      "operator": "contains_all",
+      "expected": "all of: marksheet, income_certificate",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": [
+        "marksheet",
+        "income_certificate",
+        "aadhaar"
+      ],
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "identity_document",
+      "description": "One identity document: Aadhaar or PAN",
+      "field": "documents_present",
+      "source_doc": null,
+      "operator": "contains_any",
+      "expected": "any of: aadhaar, pan",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": [
+        "marksheet",
+        "income_certificate",
+        "aadhaar"
+      ],
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "identity_name_match",
+      "description": "The name matches across the documents",
+      "field": "name_score",
+      "source_doc": "identity",
+      "operator": ">=",
+      "expected": ">= 0.85",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": 0.97,
+      "value_source": "identity",
+      "confidence": 100,
+      "verification": "CONSISTENT",
+      "reason": "",
+      "delta": null,
+      "document_id": "consistency",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "identity_dob_match",
+      "description": "The date of birth matches across the documents",
+      "field": "dob_equal",
+      "source_doc": "identity",
+      "operator": "==",
+      "expected": "== True",
+      "severity": "HARD",
+      "weight": 1,
+      "result": "PASS",
+      "value": true,
+      "value_source": "identity",
+      "confidence": 100,
+      "verification": "CONSISTENT",
+      "reason": "",
+      "delta": null,
+      "document_id": "consistency",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "high_marks",
+      "description": "Higher marks rank an application higher",
+      "field": "percentage",
+      "source_doc": "marksheet",
+      "operator": ">=",
+      "expected": ">= 75",
+      "severity": "SOFT",
+      "weight": 3,
+      "result": "PASS",
+      "value": 77.4,
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    },
+    {
+      "rule_id": "low_income",
+      "description": "Lower income ranks an application higher",
+      "field": "annual_income",
+      "source_doc": "income_certificate",
+      "operator": "<=",
+      "expected": "<= 100000",
+      "severity": "SOFT",
+      "weight": 2,
+      "result": "FAIL",
+      "value": 220000,
+      "value_source": "self_reported",
+      "confidence": 0,
+      "verification": "SIMULATED",
+      "reason": "self-reported value, not from a document",
+      "delta": null,
+      "document_id": "self_reported",
+      "page": 0,
+      "bbox": null
+    }
+  ],
+  "hard_failures": [],
+  "hard_unknowns": [],
+  "what_would_change": [],
+  "facts": {
+    "age_on_cutoff": [
+      {
+        "value": 21,
+        "doc_type": "self_reported",
+        "doc_id": "self_reported",
+        "confidence": 0,
+        "status": "SIMULATED",
+        "page": 0,
+        "bbox": null,
+        "note": "typed by the applicant, not read from a document"
+      }
+    ],
+    "annual_income": [
+      {
+        "value": 220000,
+        "doc_type": "self_reported",
+        "doc_id": "self_reported",
+        "confidence": 0,
+        "status": "SIMULATED",
+        "page": 0,
+        "bbox": null,
+        "note": "typed by the applicant, not read from a document"
+      }
+    ],
+    "dob_equal": [
+      {
+        "value": true,
+        "doc_type": "identity",
+        "doc_id": "consistency",
+        "confidence": 100,
+        "status": "CONSISTENT",
+        "page": 0,
+        "bbox": null,
+        "note": null
+      }
+    ],
+    "documents_present": [
+      {
+        "value": [
+          "marksheet",
+          "income_certificate",
+          "aadhaar"
+        ],
+        "doc_type": "self_reported",
+        "doc_id": "self_reported",
+        "confidence": 0,
+        "status": "SIMULATED",
+        "page": 0,
+        "bbox": null,
+        "note": "typed by the applicant, not read from a document"
+      }
+    ],
+    "issue_date": [
+      {
+        "value": "2026-02-10",
+        "doc_type": "self_reported",
+        "doc_id": "self_reported",
+        "confidence": 0,
+        "status": "SIMULATED",
+        "page": 0,
+        "bbox": null,
+        "note": "typed by the applicant, not read from a document"
+      }
+    ],
+    "name_score": [
+      {
+        "value": 0.97,
+        "doc_type": "identity",
+        "doc_id": "consistency",
+        "confidence": 100,
+        "status": "CONSISTENT",
+        "page": 0,
+        "bbox": null,
+        "note": "lowest name similarity across documents; gate is 0.85"
+      }
+    ],
+    "percentage": [
+      {
+        "value": 77.4,
+        "doc_type": "self_reported",
+        "doc_id": "self_reported",
+        "confidence": 0,
+        "status": "SIMULATED",
+        "page": 0,
+        "bbox": null,
+        "note": "typed by the applicant, not read from a document"
+      }
+    ],
+    "state": [
+      {
+        "value": "Punjab",
+        "doc_type": "self_reported",
+        "doc_id": "self_reported",
+        "confidence": 0,
+        "status": "SIMULATED",
+        "page": 0,
+        "bbox": null,
+        "note": "typed by the applicant, not read from a document"
+      }
+    ],
+    "year_of_passing": [
+      {
+        "value": 2025,
+        "doc_type": "self_reported",
+        "doc_id": "self_reported",
+        "confidence": 0,
+        "status": "SIMULATED",
+        "page": 0,
+        "bbox": null,
+        "note": "typed by the applicant, not read from a document"
+      }
+    ]
+  },
+  "documents": [],
+  "confidence_thresholds": {
+    "min_field_confidence": 60,
+    "decisive_confidence": 70
+  },
+  "disclaimer": "A person makes the final decision. OCR and cross-document checks are not proof that a document is genuine.",
+  "self_reported": true,
+  "note": "Typed values only. No document was read."
+}

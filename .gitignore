@@ -21,7 +21,8 @@ test-results/
 playwright-report/
 corpus/out/
 .DS_Store
-.data/uploads/
+# local data: uploads, applications, scheme versions, accounts and sessions
+.data/
 .tools/
 web/test-results/
 web/playwright-report/

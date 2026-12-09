@@ -1,0 +1,9 @@
+{
+  "url": "http://127.0.0.1:5173",
+  "generatedAt": "2026-12-09T16:40:37.742Z",
+  "outcomes": {
+    "applicant-a": "LIKELY_ELIGIBLE",
+    "applicant-b": "LIKELY_INELIGIBLE",
+    "applicant-c": "NEEDS_REVIEW"
+  }
+}

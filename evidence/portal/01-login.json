@@ -1,0 +1,12 @@
+{
+  "admin": {
+    "username": "admin",
+    "role": "admin",
+    "display_name": "Scheme Administrator"
+  },
+  "applicant": {
+    "username": "aman",
+    "role": "applicant",
+    "display_name": "Aman Kumar"
+  }
+}

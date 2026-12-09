@@ -7,6 +7,8 @@ export default defineConfig({
   timeout: 240_000,
   expect: { timeout: 30_000 },
   fullyParallel: false,
+  // One worker: the specs share one backend and one applicant account.
+  workers: 1,
   reporter: [["list"]],
   use: {
     baseURL: process.env.LIVE_URL ?? "http://127.0.0.1:5173",

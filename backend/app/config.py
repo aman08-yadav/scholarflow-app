@@ -32,6 +32,17 @@ class Settings(BaseSettings):
     store_uploads: bool = True
     storage_dir: str = "/data/uploads"
 
+    # Versioned rule sets and evaluation records. Both live on the mounted data
+    # volume so a container restart does not lose a scheme version.
+    rules_dir: str = "/data/schemes"
+    applications_dir: str = "/data/applications"
+    # Users, sessions and notifications for the applicant and admin roles.
+    accounts_dir: str = "/data/accounts"
+    # A value read below this confidence cannot decide a rule.
+    rule_min_confidence: float = 60.0
+    # A rule may only make someone ineligible above this confidence.
+    rule_decisive_confidence: float = 70.0
+
     cors_origins: list[str] = ["http://localhost:3000"]
 
     @field_validator("cors_origins", mode="before")

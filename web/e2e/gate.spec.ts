@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { loginAs } from "./session";
 
 /** The gate: upload, storage, OCR, text and word boxes, on a real URL. */
 
@@ -20,7 +21,9 @@ test("OCR gate: upload, storage, text and word boxes", async ({ page, baseURL })
   console.log(`fixture: ${fixture} (${fs.statSync(fixture).size} bytes)`);
 
   await test.step("health chip reports a passing self-test", async () => {
+    await loginAs(page, "admin", "admin-demo-pass");
     await page.goto("/");
+    await page.getByTestId("nav-workbench").click();
     const chip = page.getByTestId("health-chip");
     await expect(chip).toBeVisible({ timeout: 60_000 });
     await expect(chip).toContainText("self-test passed");

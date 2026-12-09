@@ -67,3 +67,35 @@ The public URL exists only while cloudflared runs and this machine is awake. A
 quick tunnel gets a new random address every time it starts, so the old URL in a
 document is dead. The tunnel has no access control: anyone with the address can
 upload a file. Only synthetic corpus documents are safe to send.
+
+## Roles and the decision loop
+
+Two roles share one login page. The applicant sends documents; the admin reads
+the queue and records the decision. Demo accounts are created on first start:
+`admin / admin-demo-pass` and `aman / aman-demo-pass`. Change them with
+`SF_ADMIN_PASSWORD` and `SF_DEMO_PASSWORD` before the first start.
+
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /auth/register` | anyone | Creates an applicant account |
+| `POST /auth/login` | anyone | Returns a token and the role |
+| `GET /notifications` | logged in | Own notifications and the unread count |
+| `GET /my/applications` | logged in | Own applications with the decision |
+| `GET /admin/applications` | admin | The review queue |
+| `POST /admin/applications/{id}/decision` | admin | Records APPROVED, REJECTED or NEEDS_DOCUMENTS with a reason |
+
+An application sent with a token is owned by that account, and every admin gets
+a notification. A decision sends a notification to the applicant. Nothing goes
+by email or SMS, so no external service and no cost are involved.
+
+Prove the loop against the running service:
+
+```bash
+cd tools && node portal_evidence.mjs     # writes evidence/portal/*.json
+cd ../web && npx playwright test         # 3 browser tests, one worker
+```
+
+The browser test `e2e/portal.spec.ts` logs in as both roles, sends applicant A,
+checks the admin notification, records an approval with a reason, and checks
+that the applicant sees the decision and the reason. Screenshots land in
+`evidence/portal/`.

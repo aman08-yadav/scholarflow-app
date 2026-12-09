@@ -122,3 +122,44 @@ takes about 50 ms.
 and `original_size`, `Document.to_json`, a duplicated page-scoring function, a
 second Hough skew pass per page, and a corpus branch that re-ran the same code
 for odd and even indices.
+
+## D13 — Eligibility is a rule engine over extracted facts, never over raw text (2026-12-09)
+
+A scheme is versioned JSON. Rules test named fields, not page text, so a rule
+cannot accidentally pass because a number appeared somewhere else on the page.
+Each rule keeps the value, the document it came from, the OCR confidence and the
+cross-document status next to its PASS / FAIL / UNKNOWN.
+
+## D14 — Only a failing top-level condition can reject (2026-12-09)
+
+A cross-document mismatch, a missing document, a low-confidence read, or a child
+failing inside an OR that passed all send the application to NEEDS_REVIEW. This
+was a real bug in the first engine: a failed child of a passing OR produced
+LIKELY_INELIGIBLE. The boundary tests now cover it.
+
+A typed self-check may return a likely verdict, because those values are the only
+evidence and are labelled SIMULATED. A document-based evaluation can never reach
+a rejection through a simulated or consistency value.
+
+## D15 — Sample thresholds are labelled everywhere (2026-12-09)
+
+Every seeded scheme carries `SAMPLE SCHEME - illustrative thresholds` into the
+API, the interface and the PDF report, and `docs/RULE_DSL.md` says an admin must
+replace the numbers from the official guidelines. No result says "eligible";
+the strongest value is `LIKELY_ELIGIBLE`, and a person decides.
+
+## D16 — Two roles, and only a person decides (2026-12-09)
+
+The engine outcome is a suggestion. The decision is a separate record made by an
+account with the admin role: `APPROVED`, `REJECTED` or `NEEDS_DOCUMENTS`, with a
+reason of at least 5 characters, the admin's username and the time. An applicant
+cannot decide their own case; the API answers 403. A decision is appended to the
+application, never overwritten, so the history stays readable.
+
+Notifications are in-app only. A new application notifies every admin; a
+decision notifies the applicant. No email or SMS provider is used, because every
+free one either needs a card or a verified domain, and the brief forbids both.
+
+The login is a local account store with salted PBKDF2 hashes and 7-day session
+tokens. It is not an identity provider, and it does not verify that a person is
+who they say they are. That gap is listed in `docs/KNOWN_LIMITATIONS.md`.

@@ -16,7 +16,11 @@ proven on a measured corpus, before any other feature.
 | Synthetic corpus (156 documents, 3 scripts, 3 capture conditions) | Generated |
 | React upload screen with word-box overlay | Working |
 | Benchmark harness | Written; full run in progress |
-| Classification, checks, rules, auth, review, audit, landing page | **Not started** — blocked by the OCR gate |
+| Field extraction, cross-document checks, rule engine, PDF report | Working, 69 unit tests |
+| Two roles: applicant and admin, with a local login | Working |
+| Admin decision with a mandatory reason and an audit trail | Working |
+| In-app notifications: a new application, and a decision | Working |
+| Real identity verification, email or SMS delivery | **Not built** — see `docs/KNOWN_LIMITATIONS.md` |
 
 ## Architecture
 
@@ -53,6 +57,28 @@ cd web
 npm install
 npm run dev          # http://127.0.0.1:5173
 ```
+
+## Roles
+
+Two roles, one login page. An applicant sends documents and follows the result.
+An admin reads the queue, opens an application, and records the real decision
+with a reason. The applicant is told about the decision in the app.
+
+Demo accounts, created on first start:
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin-demo-pass` |
+| Applicant | `aman` | `aman-demo-pass` |
+
+These are public demo values. Set `SF_ADMIN_PASSWORD` and `SF_DEMO_PASSWORD`
+before the first start to use your own. Passwords are stored as salted PBKDF2
+hashes. A new applicant can create an account from the login page; only the
+seeded admin has the admin role.
+
+The engine outcome is a suggestion. The decision is `APPROVED`, `REJECTED` or
+`NEEDS_DOCUMENTS`, it needs a reason of at least 5 characters, and it is stored
+with the admin's username and the time.
 
 ## Corpus
 

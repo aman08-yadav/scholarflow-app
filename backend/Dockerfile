@@ -30,7 +30,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 
 RUN useradd --create-home --uid 10001 ocr \
-    && mkdir -p /data/uploads \
+    && mkdir -p /data/uploads /data/schemes /data/applications \
     && chown -R ocr:ocr /data
 USER ocr
 

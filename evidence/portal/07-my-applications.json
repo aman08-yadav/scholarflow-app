@@ -1,0 +1,23 @@
+{
+  "applications": [
+    {
+      "id": "fb7067704005",
+      "scheme": "merit-means-sample",
+      "scheme_name": "Merit-cum-Means Scholarship (SAMPLE)",
+      "scheme_version": 1,
+      "outcome": "LIKELY_ELIGIBLE",
+      "status": "APPROVED",
+      "owner": "aman",
+      "created_at": 1796831598.2041402,
+      "decided_at": 1796831598.9195035,
+      "decision": {
+        "decision": "APPROVED",
+        "reason": "Income certificate and marksheet agree. Approved for one year.",
+        "admin": "admin",
+        "at": 1796831598.9195035,
+        "engine_outcome": "LIKELY_ELIGIBLE"
+      },
+      "report_url": "/applications/fb7067704005/report.pdf"
+    }
+  ]
+}

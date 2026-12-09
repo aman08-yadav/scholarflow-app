@@ -1,5 +1,5 @@
 {
-  "url": "https://project-detail-waterproof-crafts.trycloudflare.com",
+  "url": "http://127.0.0.1:5173",
   "fixture": "C:\\Users\\Aman kumar\\.config\\freebuff-desktop\\local-projects\\a323cb8a-d396-4486-bde3-c752ef397136\\scholarflow\\corpus\\out\\in-en-001\\photo.jpg",
   "bytes": 252758,
   "health": "tesseract · eng+hin+pan · self-test passed",
@@ -8,5 +8,5 @@
   "text": "Income Certificate\nOffice of the Tehsildar - Sample District\nName: Priya Nair\nFather's name: Aman Kumar\nAnnual income: 175,000\nCertificate number: INC/2004/34795\nIssued on: 25/05/2005",
   "wordBoxes": 25,
   "wordsListed": 25,
-  "takenAt": "2026-12-09T05:44:04.854Z"
+  "takenAt": "2026-12-09T16:40:43.911Z"
 }

@@ -1,0 +1,16 @@
+{
+  "pending": 15,
+  "application": {
+    "id": "fb7067704005",
+    "scheme": "merit-means-sample",
+    "scheme_name": "Merit-cum-Means Scholarship (SAMPLE)",
+    "scheme_version": 1,
+    "outcome": "LIKELY_ELIGIBLE",
+    "status": "PENDING",
+    "owner": "aman",
+    "created_at": 1796831598.2041402,
+    "decided_at": null,
+    "decision": null,
+    "report_url": "/applications/fb7067704005/report.pdf"
+  }
+}

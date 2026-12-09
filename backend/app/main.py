@@ -10,6 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
+from .api_portal import router as portal_router
+from .api_rules import router as rules_router
 from .config import get_settings
 from .ocr import OcrError, ocr_bytes
 from .ocr.pipeline import build_providers, detect_mime
@@ -31,6 +33,9 @@ app = FastAPI(
     version="0.1.0",
     description="Document OCR with per-word boxes, quality scoring and honest failure states.",
 )
+
+app.include_router(rules_router)
+app.include_router(portal_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -103,6 +108,8 @@ def health() -> dict:
             "review_confidence": settings.review_confidence,
             "review_quality": settings.review_quality,
             "store_uploads": settings.store_uploads,
+            "rule_min_confidence": settings.rule_min_confidence,
+            "rule_decisive_confidence": settings.rule_decisive_confidence,
         },
     }
     return JSONResponse(payload, status_code=200 if healthy else 503)

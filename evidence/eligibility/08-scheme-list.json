@@ -1,0 +1,40 @@
+{
+  "schemes": [
+    {
+      "scheme": "girl-merit-sample",
+      "name": "Girl Student Merit Award (SAMPLE)",
+      "label": "SAMPLE SCHEME - illustrative thresholds",
+      "active_version": 1,
+      "latest_version": 1,
+      "versions": [
+        1
+      ],
+      "top_level_rules": 8
+    },
+    {
+      "scheme": "merit-means-sample",
+      "name": "Merit-cum-Means Scholarship (SAMPLE)",
+      "label": "SAMPLE SCHEME - illustrative thresholds",
+      "active_version": 1,
+      "latest_version": 2,
+      "versions": [
+        1,
+        2
+      ],
+      "top_level_rules": 11
+    },
+    {
+      "scheme": "post-matric-category-sample",
+      "name": "Post-Matric Category Scholarship (SAMPLE)",
+      "label": "SAMPLE SCHEME - illustrative thresholds",
+      "active_version": 1,
+      "latest_version": 1,
+      "versions": [
+        1
+      ],
+      "top_level_rules": 6
+    }
+  ],
+  "label": "SAMPLE SCHEME - illustrative thresholds",
+  "note": "Thresholds are sample values. Copy them from the official guidelines before use."
+}
