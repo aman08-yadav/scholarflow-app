@@ -21,3 +21,7 @@ test-results/
 playwright-report/
 corpus/out/
 .DS_Store
+.data/uploads/
+.tools/
+web/test-results/
+web/playwright-report/

@@ -22,6 +22,7 @@ function HealthChip({ health, error }: { health: Health | null; error: string | 
   const ok = health.status === "ok";
   return (
     <span
+      data-testid="health-chip"
       className={`rounded-full border px-3 py-1 text-xs ${
         ok ? "border-paddy/40 bg-paddy-soft text-paddy" : "border-vermilion/40 bg-vermilion-soft text-vermilion"
       }`}
@@ -110,6 +111,7 @@ export default function App() {
           >
             <input
               ref={inputRef}
+              data-testid="file-input"
               type="file"
               accept="application/pdf,image/png,image/jpeg,image/tiff,image/webp"
               className="sr-only"
@@ -193,10 +195,13 @@ export default function App() {
           )}
 
           {result && !busy && (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4" data-testid="result-panel">
               <div className="rounded-xl border border-rule bg-paper-raised p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full border px-3 py-1 text-xs font-medium ${statusStyle[result.status]}`}>
+                  <span
+                    data-testid="status-chip"
+                    className={`rounded-full border px-3 py-1 text-xs font-medium ${statusStyle[result.status]}`}
+                  >
                     {result.status.replace("_", " ")}
                   </span>
                   <span className="rounded-full border border-rule px-3 py-1 text-xs text-ink-soft">
@@ -208,6 +213,16 @@ export default function App() {
                   <span className="rounded-full border border-rule px-3 py-1 text-xs text-ink-soft">
                     {result.elapsed_ms} ms
                   </span>
+                  {result.storage && (
+                    <span
+                      data-testid="storage-chip"
+                      className="rounded-full border border-rule px-3 py-1 text-xs text-ink-soft"
+                      title={`stored under ${result.storage.id}`}
+                    >
+                      stored · {(result.storage.bytes / 1024).toFixed(0)} KB ·{" "}
+                      {result.storage.id.slice(0, 8)}
+                    </span>
+                  )}
                 </div>
 
                 {page && (
@@ -237,7 +252,10 @@ export default function App() {
 
               <div className="rounded-xl border border-rule bg-paper-raised p-5">
                 <h2 className="font-display text-lg">Text as read</h2>
-                <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-soft">
+                <pre
+                  data-testid="result-text"
+                  className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-ink-soft"
+                >
                   {result.text || "(no text returned)"}
                 </pre>
               </div>
@@ -247,7 +265,10 @@ export default function App() {
                   <h2 className="font-display text-lg">
                     Words <span className="text-sm text-ink-faint">({page.words.length})</span>
                   </h2>
-                  <ul className="mt-3 flex max-h-64 flex-wrap gap-1.5 overflow-auto">
+                  <ul
+                    data-testid="word-list"
+                    className="mt-3 flex max-h-64 flex-wrap gap-1.5 overflow-auto"
+                  >
                     {page.words.slice(0, 400).map((word, index) => (
                       <li
                         key={`${index}-${word.text}`}

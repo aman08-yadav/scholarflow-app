@@ -29,7 +29,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 
-RUN useradd --create-home --uid 10001 ocr
+RUN useradd --create-home --uid 10001 ocr \
+    && mkdir -p /data/uploads \
+    && chown -R ocr:ocr /data
 USER ocr
 
 EXPOSE 8000

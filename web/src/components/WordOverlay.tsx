@@ -13,10 +13,11 @@ export default function WordOverlay({ words, pageWidth, pageHeight, show }: Prop
   if (!show || pageWidth === 0 || pageHeight === 0) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true" data-testid="word-overlay">
       {words.map((word, index) => (
         <span
           key={`${word.page}-${index}-${word.x}-${word.y}`}
+          data-testid="word-box"
           className="absolute rounded-[2px] border border-vermilion/70 bg-vermilion/10"
           style={{
             left: `${(word.x / pageWidth) * 100}%`,

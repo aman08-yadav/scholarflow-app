@@ -59,7 +59,15 @@ export type DocumentResult = {
   issues: IssueCode[];
   guidance: string[];
   error: string | null;
+  storage: StoredFile | null;
   pages: PageResult[];
+};
+
+export type StoredFile = {
+  id: string;
+  bytes: number;
+  stored_at: number;
+  deduplicated: boolean;
 };
 
 export type ApiError = {

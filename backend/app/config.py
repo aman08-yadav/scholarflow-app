@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     # Below this image-quality score the page is flagged for a retake.
     review_quality: float = 0.45
 
+    # Uploads are kept on disk under a content hash so a reviewer can ask for the
+    # same page again. Set SF_STORE_UPLOADS=0 to keep nothing.
+    store_uploads: bool = True
+    storage_dir: str = "/data/uploads"
+
     cors_origins: list[str] = ["http://localhost:3000"]
 
     @field_validator("cors_origins", mode="before")

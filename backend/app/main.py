@@ -12,7 +12,8 @@ from starlette.concurrency import run_in_threadpool
 
 from .config import get_settings
 from .ocr import OcrError, ocr_bytes
-from .ocr.pipeline import build_providers
+from .ocr.pipeline import build_providers, detect_mime
+from .storage import find, save
 
 settings = get_settings()
 logger = logging.getLogger("scholarflow")
@@ -101,6 +102,7 @@ def health() -> dict:
             "timeout_seconds": settings.ocr_timeout_seconds,
             "review_confidence": settings.review_confidence,
             "review_quality": settings.review_quality,
+            "store_uploads": settings.store_uploads,
         },
     }
     return JSONResponse(payload, status_code=200 if healthy else 503)
@@ -109,6 +111,11 @@ def health() -> dict:
 @app.post("/ocr")
 async def ocr(file: UploadFile = File(...)):
     data = await file.read()
+    mime = detect_mime(data)
+    stored = None
+    if settings.store_uploads and mime is not None:
+        stored = save(data, mime, settings.storage_dir)
+
     try:
         result = await run_in_threadpool(ocr_bytes, data, file.filename or "upload")
     except OcrError as error:
@@ -125,4 +132,18 @@ async def ocr(file: UploadFile = File(...)):
                 "guidance": "Try the file again. If it keeps failing, send a photo of the page instead.",
             },
         )
-    return result.to_dict()
+    payload = result.to_dict()
+    payload["storage"] = stored.to_dict() if stored else None
+    return payload
+
+
+@app.get("/uploads/{upload_id}")
+def upload_info(upload_id: str) -> JSONResponse:
+    """Metadata for a stored upload. The file itself is not served back."""
+    metadata = find(upload_id, settings.storage_dir)
+    if metadata is None:
+        return JSONResponse(
+            status_code=404,
+            content={"error": "NOT_FOUND", "message": "No stored upload has that id."},
+        )
+    return JSONResponse(metadata)

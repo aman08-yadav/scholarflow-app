@@ -48,6 +48,10 @@ measured; anything unmeasured is labelled as unmeasured.
 - **Digital pages are not quality-checked like photos.** A page read from its own
   text layer is rendered at 150 dpi only to report layout numbers; the retake
   advice is suppressed, because a PDF was never photographed.
+- **Uploads are stored on disk.** Each accepted upload is written to
+  `.data/uploads/` under a content hash; the original filename is not kept and no
+  delete endpoint exists yet. Set `SF_STORE_UPLOADS=0` to keep nothing. A real
+  Aadhaar or PAN card must not be uploaded to this demonstration build.
 - **Page and size caps.** 10 pages and 5 MB per document, enforced in the API,
   plus a whole-request budget of 90 seconds (`SF_OCR_TIMEOUT_SECONDS`).
 - **The timeout cannot interrupt a single page.** It is checked before each page
@@ -65,6 +69,9 @@ measured; anything unmeasured is labelled as unmeasured.
 - The OCR service runs in Docker on the project owner's machine and is published
   through a tunnel. **The live URL only exists while that machine is awake and
   the tunnel process is running.** This is not a 24/7 service.
+- The tunnel is a Cloudflare quick tunnel: the address is random and changes on
+  every restart, and it has **no access control**. Anyone who has the address can
+  upload a file. Only synthetic documents are safe to send.
 - Free 16 GB cloud hosting was unavailable without a paid plan or card details;
   see `FREE_TIER_LIMITS.md`.
 
