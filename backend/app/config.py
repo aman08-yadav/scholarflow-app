@@ -19,6 +19,9 @@ class Settings(BaseSettings):
 
     max_file_bytes: int = 5 * 1024 * 1024
     max_pages: int = 10
+    # A whole request budget. Ten photo pages at ~6 s each stays inside this;
+    # past it the request stops and reports what it managed to read.
+    ocr_timeout_seconds: float = 90.0
     # Below this word-confidence average a document is not silently accepted.
     review_confidence: float = 60.0
     # Below this image-quality score the page is flagged for a retake.

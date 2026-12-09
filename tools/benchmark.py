@@ -139,6 +139,11 @@ def main() -> None:
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--out", default="corpus/out/benchmark.json")
     parser.add_argument("--limit", type=int, default=0, help="score only the first N documents")
+    parser.add_argument(
+        "--conditions",
+        default=",".join(CONDITIONS),
+        help="comma-separated subset of clean,scanned,photo",
+    )
     args = parser.parse_args()
 
     entries = []
@@ -153,8 +158,13 @@ def main() -> None:
     rows: list[dict] = []
     started = time.time()
 
+    conditions = [part.strip() for part in args.conditions.split(",") if part.strip()]
+    unknown = set(conditions) - set(CONDITIONS)
+    if unknown:
+        raise SystemExit(f"unknown conditions: {sorted(unknown)}")
+
     for index, entry in enumerate(entries, start=1):
-        for condition in CONDITIONS:
+        for condition in conditions:
             relative = entry["files"][condition]
             path = os.path.join(corpus_root, relative)
             try:
@@ -183,17 +193,17 @@ def main() -> None:
         if index % 10 == 0:
             print(f"  {index}/{len(entries)} documents", flush=True)
 
-    by_condition = {c: summarise([r for r in rows if r["condition"] == c]) for c in CONDITIONS}
+    by_condition = {c: summarise([r for r in rows if r["condition"] == c]) for c in conditions}
 
     by_type: dict[str, dict] = {}
     for doc_type in FIELD_KEYS:
-        for condition in CONDITIONS:
+        for condition in conditions:
             group = [r for r in rows if r["doc_type"] == doc_type and r["condition"] == condition]
             by_type[f"{doc_type}/{condition}"] = summarise(group)
 
     by_language: dict[str, dict] = {}
     for language in ("en", "hi", "pa"):
-        for condition in CONDITIONS:
+        for condition in conditions:
             group = [r for r in rows if r["language"] == language and r["condition"] == condition]
             by_language[f"{language}/{condition}"] = summarise(group)
 

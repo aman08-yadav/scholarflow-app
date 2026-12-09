@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 
 import cv2
@@ -14,6 +15,15 @@ from .ocr import OcrError, ocr_bytes
 from .ocr.pipeline import build_providers
 
 settings = get_settings()
+logger = logging.getLogger("scholarflow")
+
+# A rejected upload is a client problem, so it gets a client status code rather
+# than a blanket 422 or a 500 a person cannot act on.
+HTTP_STATUS: dict[str, int] = {
+    "FILE_TOO_LARGE": 413,
+    "UNSUPPORTED_TYPE": 415,
+    "OCR_TIMEOUT": 504,
+}
 
 app = FastAPI(
     title="ScholarFlow OCR",
@@ -88,6 +98,7 @@ def health() -> dict:
         "limits": {
             "max_file_bytes": settings.max_file_bytes,
             "max_pages": settings.max_pages,
+            "timeout_seconds": settings.ocr_timeout_seconds,
             "review_confidence": settings.review_confidence,
             "review_quality": settings.review_quality,
         },
@@ -101,5 +112,17 @@ async def ocr(file: UploadFile = File(...)):
     try:
         result = await run_in_threadpool(ocr_bytes, data, file.filename or "upload")
     except OcrError as error:
-        return JSONResponse(status_code=422, content=error.to_dict())
+        return JSONResponse(
+            status_code=HTTP_STATUS.get(error.code, 422), content=error.to_dict()
+        )
+    except Exception:  # noqa: BLE001 - never hand the caller a bare stack trace
+        logger.exception("ocr failed for %r (%d bytes)", file.filename, len(data))
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": "INTERNAL",
+                "message": "This file could not be processed because of an unexpected problem.",
+                "guidance": "Try the file again. If it keeps failing, send a photo of the page instead.",
+            },
+        )
     return result.to_dict()

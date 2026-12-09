@@ -8,7 +8,10 @@ export type IssueCode =
   | "EDGES_CUT_OFF"
   | "NO_TEXT_FOUND"
   | "LOW_CONFIDENCE"
-  | "PAGE_LIMIT";
+  | "PAGE_LIMIT"
+  | "ROTATED"
+  | "TIMEOUT"
+  | "BLANK_PAGE";
 
 export type Word = {
   text: string;
@@ -74,7 +77,7 @@ export type Health = {
   selected_engine: string;
   languages: string;
   self_test: { ran: boolean; ok?: boolean; confidence?: number; elapsed_ms?: number };
-  limits: { max_file_bytes: number; max_pages: number };
+  limits: { max_file_bytes: number; max_pages: number; timeout_seconds?: number };
 };
 
 async function readJson(response: Response): Promise<unknown> {

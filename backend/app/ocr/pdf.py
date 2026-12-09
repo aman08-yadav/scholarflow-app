@@ -27,6 +27,17 @@ class PdfPage:
     zoom: float
 
 
+def contains_indic(text: str) -> bool:
+    """True if the text uses an Indic script.
+
+    MuPDF returns shaped Indic text in visual glyph order rather than logical
+    order, so a text layer for Hindi or Punjabi extracts as scrambled syllables
+    (ਸਰਟੀਫਿਕੇਟ comes back split). Those pages are read by the engine from the
+    rendered page instead. Covers Devanagari through Sinhala.
+    """
+    return any(0x0900 <= ord(char) <= 0x0DFF for char in text)
+
+
 def open_pdf(data: bytes) -> pymupdf.Document:
     return pymupdf.open(stream=data, filetype="pdf")
 

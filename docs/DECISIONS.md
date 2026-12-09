@@ -71,3 +71,33 @@ accepted and never auto-rejected.
 
 Every row in `FREE_TIER_LIMITS.md` carries the date it was checked. Services not
 yet checked are marked as unchecked rather than assumed free.
+
+## D8 — A text layer is trusted only when its script extracts in reading order (2026-12-08)
+
+Devanagari and Gurmukhi layers come back in visual glyph order, which breaks
+field matching. Any page whose layer holds Indic codepoints is read by the engine
+from the rendered page instead; English keeps the instant layer. The layer is
+used only if the engine finds no words at all. Measured effect: clean Punjabi
+80.8% to 100%, clean Hindi 76.3% to 93.4%, clean PDFs overall 87.2% to 97.7%.
+
+## D9 — One time budget per request, checked between pages (2026-12-08)
+
+`SF_OCR_TIMEOUT_SECONDS` (default 90) is checked before each page and between
+engine attempts. If nothing was read the request returns `504 OCR_TIMEOUT`; if
+some pages were read, they are returned as `NEEDS_REVIEW` with a `TIMEOUT` issue.
+A single page already inside Tesseract is not interrupted, and the docs say so.
+
+## D10 — Failure paths get their own status codes and plain guidance (2026-12-09)
+
+413 for size (with the file's real size in the message), 415 for an unsupported
+type, 422 for corrupt or password-protected files, 504 for a timeout. An
+unexpected exception is logged and returned as `500 INTERNAL` with one sentence
+a person can act on, never a stack trace. A page with under 0.2% ink coverage is
+reported as `BLANK_PAGE` instead of being blamed on blur or glare.
+
+## D11 — A sideways page is retried, but only on evidence (2026-12-09)
+
+When the upright read is weak, the page is tried at 90, 180 and 270 degrees and
+the word boxes are mapped back to the uploaded image. A rotated read wins only if
+it beats the upright read by 10 confidence points, which keeps a blurry page from
+being mislabelled as rotated.

@@ -29,6 +29,9 @@ class IssueCode(str, Enum):
     NO_TEXT_FOUND = "NO_TEXT_FOUND"
     LOW_CONFIDENCE = "LOW_CONFIDENCE"
     PAGE_LIMIT = "PAGE_LIMIT"
+    ROTATED = "ROTATED"
+    TIMEOUT = "TIMEOUT"
+    BLANK_PAGE = "BLANK_PAGE"
 
 
 RETake_GUIDANCE: dict[IssueCode, str] = {
@@ -42,6 +45,16 @@ RETake_GUIDANCE: dict[IssueCode, str] = {
     IssueCode.NO_TEXT_FOUND: "No readable text was found on this page.",
     IssueCode.LOW_CONFIDENCE: "Some characters could not be read with confidence. This needs a person to check.",
     IssueCode.PAGE_LIMIT: "Only the first pages were read because of the page limit.",
+    IssueCode.BLANK_PAGE: (
+        "This page looks blank. Check that the whole page was in the frame and retake."
+    ),
+    IssueCode.ROTATED: (
+        "The page was sideways. It was turned upright automatically; check the fields against the paper."
+    ),
+    IssueCode.TIMEOUT: (
+        "The document took longer than the time limit, so only the first pages were read. "
+        "Send fewer pages at a time."
+    ),
 }
 
 

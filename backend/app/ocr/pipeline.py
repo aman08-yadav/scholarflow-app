@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from ..config import Settings, get_settings
-from .pdf import open_pdf, read_page
+from .pdf import contains_indic, open_pdf, read_page
 from .preprocess import prepare
 from .providers.base import EngineOutput, OcrProvider
 from .providers.rapid import RapidOcrProvider
@@ -58,6 +58,42 @@ def detect_mime(data: bytes) -> str | None:
     return None
 
 
+ROTATIONS: dict[int, int] = {
+    90: cv2.ROTATE_90_CLOCKWISE,
+    180: cv2.ROTATE_180,
+    270: cv2.ROTATE_90_COUNTERCLOCKWISE,
+}
+
+
+def _expired(deadline: float | None) -> bool:
+    return deadline is not None and time.perf_counter() > deadline
+
+
+def _ink_ratio(gray: np.ndarray) -> float:
+    """Share of pixels dark enough to be ink, after preparation.
+
+    A blank page and a page we failed to read look the same to the engine but
+    not to this measure, so it decides which advice to give.
+    """
+    return float((gray < 128).mean())
+
+
+def _box_back_from_rotation(
+    box: tuple[int, int, int, int], angle: int, width: int, height: int
+) -> tuple[int, int, int, int]:
+    """Map a box measured on a rotated copy back onto the upright page.
+
+    `width` and `height` are the upright page size, so the caller can keep one
+    coordinate frame for every candidate it tries.
+    """
+    x, y, w, h = box
+    if angle == 90:
+        return y, height - x - w, h, w
+    if angle == 180:
+        return width - x - w, height - y - h, w, h
+    return width - y - h, x, h, w
+
+
 def build_providers(settings: Settings) -> tuple[OcrProvider, OcrProvider]:
     from .providers.tesseract import TesseractProvider
 
@@ -84,6 +120,7 @@ def _read_page(
     primary: OcrProvider,
     fallback: OcrProvider,
     settings: Settings,
+    deadline: float | None = None,
 ) -> PageResult:
     started = time.perf_counter()
     quality = assess(image)
@@ -106,8 +143,58 @@ def _read_page(
             # A confident, substantial read does not need the second variant.
             if best.confidence >= 72.0 and len(best.words) >= 10:
                 break
+            if _expired(deadline):
+                break
 
-    if best.confidence < settings.review_confidence:
+    # A blank page has nothing to rotate or to re-read, so check for ink before
+    # spending seconds on either. 0.2% of pixels is a few pen strokes.
+    blank_page = _ink_ratio(chosen.gray) < 0.002
+
+    # A weak read may simply be a page held sideways. Re-reading it at three
+    # right angles costs a few seconds, and only happens when nothing else
+    # worked, because a confident upright read is already good.
+    rotated_page = False
+    if (
+        usable
+        and not blank_page
+        and best.confidence < settings.review_confidence
+        and not _expired(deadline)
+    ):
+        upright_w, upright_h = int(chosen.image.shape[1]), int(chosen.image.shape[0])
+        for angle, code in ROTATIONS.items():
+            if _expired(deadline):
+                break
+            turned = primary.read(cv2.rotate(chosen.image, code), settings.ocr_languages)
+            if not turned.words:
+                continue
+            remapped = []
+            for raw in turned.words:
+                x, y, w, h = _box_back_from_rotation(
+                    (raw["x"], raw["y"], raw["w"], raw["h"]), angle, upright_w, upright_h
+                )
+                remapped.append({**raw, "x": x, "y": y, "w": w, "h": h})
+            candidate = EngineOutput(
+                text=turned.text,
+                words=remapped,
+                confidence=turned.confidence,
+                psm=turned.psm,
+            )
+            # Only accept the turn when it is clearly better than the upright
+            # read. A blurry page can score higher sideways by luck, and a
+            # needless ROTATED warning sends the user looking for a problem
+            # that does not exist.
+            clearly_better = (
+                candidate.confidence >= best.confidence + 10.0
+                and len(candidate.words) >= max(5, len(best.words))
+            )
+            if clearly_better and score(candidate) > score(best):
+                best, engine, rotated_page = candidate, Engine(primary.name), True
+
+    if (
+        best.confidence < settings.review_confidence
+        and not blank_page
+        and not _expired(deadline)
+    ):
         fallback_usable, _ = fallback.available()
         if fallback_usable and fallback.supports(settings.ocr_languages):
             second = fallback.read(chosen.image, settings.ocr_languages)
@@ -129,9 +216,16 @@ def _read_page(
             )
         )
 
-    warnings = list(quality.issues)
-    if not words:
-        warnings.append(IssueCode.NO_TEXT_FOUND)
+    if blank_page and not words:
+        # Blur, glare and contrast advice is guesswork on an empty page; say
+        # what is actually wrong instead.
+        warnings = [IssueCode.BLANK_PAGE]
+    else:
+        warnings = list(quality.issues)
+        if rotated_page:
+            warnings.append(IssueCode.ROTATED)
+        if not words:
+            warnings.append(IssueCode.NO_TEXT_FOUND)
 
     elapsed_ms = int((time.perf_counter() - started) * 1000)
     return PageResult(
@@ -174,6 +268,8 @@ def _summarise(pages: list[PageResult], settings: Settings) -> tuple[float, Stat
 def ocr_bytes(data: bytes, filename: str, settings: Settings | None = None) -> DocumentResult:
     settings = settings or get_settings()
     started = time.perf_counter()
+    deadline = started + settings.ocr_timeout_seconds
+    budget = f"{settings.ocr_timeout_seconds:g} seconds"
 
     if not data:
         raise OcrError("EMPTY_FILE", "The file is empty.", "Choose a file with content and try again.")
@@ -181,8 +277,8 @@ def ocr_bytes(data: bytes, filename: str, settings: Settings | None = None) -> D
         megabytes = settings.max_file_bytes / (1024 * 1024)
         raise OcrError(
             "FILE_TOO_LARGE",
-            f"That file is larger than the {megabytes:.0f} MB limit.",
-            "Compress the photo or send a smaller scan.",
+            f"That file is {len(data) / (1024 * 1024):.1f} MB. The limit is {megabytes:.0f} MB.",
+            "Compress the photo, send fewer pages, or scan at a lower quality.",
         )
 
     mime = detect_mime(data)
@@ -219,8 +315,20 @@ def ocr_bytes(data: bytes, filename: str, settings: Settings | None = None) -> D
             extra_issues.append(IssueCode.PAGE_LIMIT)
 
         for index in range(readable_pages):
+            if _expired(deadline):
+                if not any(page.words for page in pages):
+                    document.close()
+                    raise OcrError(
+                        "OCR_TIMEOUT",
+                        f"This document did not finish reading inside the {budget} limit.",
+                        "Send fewer pages at a time, or upload a smaller file.",
+                    )
+                extra_issues.append(IssueCode.TIMEOUT)
+                break
             page = read_page(document, index)
-            if page.has_text_layer:
+            # Trust a text layer only when its script extracts in logical order.
+            # Indic layers are glyph-ordered, so they go through the engine.
+            if page.has_text_layer and not contains_indic(page.text):
                 quality = assess(page.image)
                 pages.append(
                     PageResult(
@@ -240,17 +348,43 @@ def ocr_bytes(data: bytes, filename: str, settings: Settings | None = None) -> D
                     )
                 )
             else:
-                pages.append(_read_page(page.image, index, primary, fallback, settings))
+                read = _read_page(page.image, index, primary, fallback, settings, deadline)
+                if not read.words and page.has_text_layer:
+                    # Scrambled text still beats no text at all; keep the layer as
+                    # a last resort rather than returning an empty page.
+                    read = PageResult(
+                        index=index,
+                        text=page.text,
+                        words=[Word(**word, page=index) for word in page.words],
+                        confidence=60.0,
+                        engine=Engine.PDF_TEXT,
+                        psm=None,
+                        quality=read.quality,
+                        width=read.width,
+                        height=read.height,
+                        elapsed_ms=read.elapsed_ms,
+                        warnings=[*read.warnings, IssueCode.LOW_CONFIDENCE],
+                    )
+                pages.append(read)
 
         page_total = document.page_count
         document.close()
     else:
         image = _decode_image(data)
-        pages.append(_read_page(image, 0, primary, fallback, settings))
+        if _expired(deadline):
+            raise OcrError(
+                "OCR_TIMEOUT",
+                f"This document did not finish reading inside the {budget} limit.",
+                "Send fewer pages at a time, or upload a smaller file.",
+            )
+        pages.append(_read_page(image, 0, primary, fallback, settings, deadline))
         page_total = 1
 
     confidence, status, issues = _summarise(pages, settings)
     issues = sorted(set(issues) | set(extra_issues))
+    if IssueCode.TIMEOUT in issues and status != Status.FAILED:
+        # Part of the document was never read, so it cannot be called extracted.
+        status = Status.NEEDS_REVIEW
 
     # Guidance is advice about a camera or a scanner; suppress it entirely when
     # every page was read from a real text layer.

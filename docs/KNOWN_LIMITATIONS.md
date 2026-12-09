@@ -10,17 +10,24 @@ measured; anything unmeasured is labelled as unmeasured.
 
   | Condition | CER | Field accuracy | Mean confidence | ms/page |
   |---|---|---|---|---|
-  | clean PDF | 0.000 | 87.2% | 100.0 | 176 |
+  | clean PDF | 0.058 | 97.7% | 95.8 | 3348 |
   | scanned PDF | 0.078 | 97.3% | 92.8 | 6875 |
   | phone photo | 0.143 | 95.9% | 89.9 | 6404 |
 
-  The full-corpus run is still pending, so these are not final figures.
+  The clean row was re-measured after the Indic text-layer fix and covers 60
+  documents (English, Hindi, Punjabi). The scanned and photo rows are from the
+  earlier run of the same 60 documents. The full-corpus run is still pending, so
+  these are not final figures.
 
-- **Digital Hindi and Punjabi PDFs are the weakest path**: 76.3% and 80.8% field
-  accuracy against 100% for English. The cause is PyMuPDF returning glyph order
-  rather than logical order for shaped Indic text; scans of the same documents
-  score 94.7% and 100%, so the engine is not at fault. Planned fix: re-OCR the
-  rendered page when a text layer contains Indic codepoints.
+- **Digital Indic PDFs are now re-read from the rendered page** (a text layer
+  holding Devanagari or Gurmukhi is no longer trusted, because PyMuPDF returns
+  glyph order for shaped text). Measured on the same 60 documents: English
+  stayed at 100%, Punjabi went 80.8% to 100%, Hindi went 76.3% to 93.4%. Clean
+  PDFs overall went from 87.2% to 97.7%.
+- **Hindi still trails the 95% bar on its own** at 93.4%. The misses are names
+  with conjuncts: `काव्या अय्यर` came back as `काव्या AAR` and `अमन` as `जमन`. The
+  cause is the engine's Devanagari conjunct handling combined with the
+  mechanical conjuncts the corpus font produces; it is not a layout problem.
 - **Indic conjuncts render mechanically in the corpus.** MuPDF's HTML engine
   prints `जन्म` with an explicit halant rather than the ligature a printed form
   uses. Real Hindi and Punjabi print will therefore differ from this corpus.
@@ -36,7 +43,17 @@ measured; anything unmeasured is labelled as unmeasured.
   seconds on this machine, because each page is read with several
   page-segmentation modes and two preprocessing variants. This is a
   single-user demonstration service, not tuned for throughput.
-- **Page and size caps.** 10 pages and 5 MB per document, enforced in the API.
+- **Page and size caps.** 10 pages and 5 MB per document, enforced in the API,
+  plus a whole-request budget of 90 seconds (`SF_OCR_TIMEOUT_SECONDS`).
+- **The timeout cannot interrupt a single page.** It is checked before each page
+  and between engine attempts. A document that runs out of budget keeps the
+  pages it already read and is marked `NEEDS_REVIEW` with a `TIMEOUT` issue; if
+  no page was read at all the request returns `504 OCR_TIMEOUT`. A page that
+  hangs inside Tesseract is not cut short.
+- **Sideways pages cost more.** When an upright read is weak the page is retried
+  at three right angles, which adds a few seconds. A rotated read is accepted
+  only if it beats the upright read by 10 confidence points, so a blurry page is
+  not mislabelled as rotated.
 
 ## Hosting
 
