@@ -34,7 +34,7 @@ class IssueCode(str, Enum):
     BLANK_PAGE = "BLANK_PAGE"
 
 
-RETake_GUIDANCE: dict[IssueCode, str] = {
+RETAKE_GUIDANCE: dict[IssueCode, str] = {
     IssueCode.BLURRY: "The photo is blurry. Hold the phone steady, tap to focus on the text, then retake.",
     IssueCode.TOO_DARK: "The page is too dark to read reliably. Move to brighter, even light and retake.",
     IssueCode.OVEREXPOSED: "Light is washing out the text. Step away from direct glare and retake.",

@@ -120,10 +120,6 @@ class Document:
     fields: dict[str, str]
     subjects: list[tuple[str, str]] | None = None
 
-    def to_json(self) -> dict:
-        data = asdict(self)
-        return data
-
 
 def make_person(rng: random.Random, doc_type: str, language: str, index: int) -> Document:
     name = rng.choice(NAMES[language])
@@ -133,7 +129,7 @@ def make_person(rng: random.Random, doc_type: str, language: str, index: int) ->
     dob = f"{day:02d}/{month:02d}/{year}"
     gender_key = rng.choice(["male", "female"])
 
-    fields: dict[str, str] = {f"label_{gender_key}": ""}
+    fields: dict[str, str] = {}
 
     if doc_type == "marksheet":
         roll = f"{rng.randint(2021, 2025)}/{rng.randint(1000, 9999)}"
@@ -431,21 +427,14 @@ def main() -> None:
                     write_clean_pdf(build_html(doc), clean)
                     written += 1
 
-                    if index % 2 == 0:
-                        # Render half at 200 dpi and half at 150 dpi so the
-                        # corpus includes both a good scan and a weak one.
-                        dpi = 200 if index % 4 == 0 else 150
-                        source = _render(clean, dpi)
-                        write_scanned_pdf(source, scanned, rng)
-                        write_photo(source, photo, rng)
-                    else:
-                        # Odd indices get every condition too: variety in the
-                        # degradation, not a smaller corpus.
-                        source = _render(clean, 200)
-                        write_scanned_pdf(source, scanned, rng)
-                        write_photo(source, photo, rng)
+                    # Every fourth document renders at 150 dpi so the corpus
+                    # holds a weak scan as well as a good one.
+                    dpi = 150 if index % 4 == 2 else 200
+                    source = _render(clean, dpi)
+                    write_scanned_pdf(source, scanned, rng)
+                    write_photo(source, photo, rng)
 
-                    truth = doc.to_json()
+                    truth = asdict(doc)
                     truth["reference_text"] = clean_text(clean)
                     truth["files"] = {
                         "clean": os.path.relpath(clean, args.out),

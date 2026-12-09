@@ -46,6 +46,15 @@ class Settings(BaseSettings):
             return [part.strip() for part in raw.split(",") if part.strip()]
         return value
 
+    @field_validator("ocr_engine", "ocr_fallback_engine")
+    @classmethod
+    def _known_engine(cls, value: str) -> str:
+        """Fail at startup on a typo, not silently on every page."""
+        known = {"tesseract", "rapidocr"}
+        if value not in known:
+            raise ValueError(f"unknown OCR engine {value!r}; use one of {sorted(known)}")
+        return value
+
     @property
     def psm_candidates(self) -> list[int]:
         return [int(part) for part in self.ocr_psm_candidates.split(",") if part.strip()]

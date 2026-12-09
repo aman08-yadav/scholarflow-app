@@ -1,18 +1,20 @@
 from __future__ import annotations
 
 import time
+from functools import lru_cache
 
 import cv2
 import numpy as np
 
 from ..config import Settings, get_settings
-from .pdf import contains_indic, open_pdf, read_page
+from .pdf import TextLayer, contains_indic, open_pdf, read_text_layer, render_page
 from .preprocess import prepare
-from .providers.base import EngineOutput, OcrProvider
+from .providers.base import EngineOutput, OcrProvider, rank
 from .providers.rapid import RapidOcrProvider
+from .providers.tesseract import TesseractProvider
 from .quality import assess
 from .types import (
-    RETake_GUIDANCE,
+    RETAKE_GUIDANCE,
     DocumentResult,
     Engine,
     IssueCode,
@@ -94,12 +96,28 @@ def _box_back_from_rotation(
     return width - y - h, x, h, w
 
 
-def build_providers(settings: Settings) -> tuple[OcrProvider, OcrProvider]:
-    from .providers.tesseract import TesseractProvider
+def _make_provider(name: str, psms: tuple[int, ...]) -> OcrProvider:
+    if name == "rapidocr":
+        return RapidOcrProvider()
+    return TesseractProvider(psm_candidates=list(psms))
 
-    primary: OcrProvider = TesseractProvider(psm_candidates=settings.psm_candidates)
-    fallback: OcrProvider = RapidOcrProvider()
-    return primary, fallback
+
+@lru_cache(maxsize=4)
+def _providers(
+    engine: str, fallback_engine: str, psms: tuple[int, ...]
+) -> tuple[OcrProvider, OcrProvider]:
+    """Build once. Probing an engine costs subprocesses, so keep the answer."""
+    if fallback_engine == engine:
+        # The same engine twice would read the same page twice and change nothing.
+        fallback_engine = "rapidocr" if engine == "tesseract" else "tesseract"
+    return _make_provider(engine, psms), _make_provider(fallback_engine, psms)
+
+
+def build_providers(settings: Settings) -> tuple[OcrProvider, OcrProvider]:
+    """The engine pair the settings ask for, not a hardcoded pair."""
+    return _providers(
+        settings.ocr_engine, settings.ocr_fallback_engine, tuple(settings.psm_candidates)
+    )
 
 
 def _decode_image(data: bytes) -> np.ndarray:
@@ -123,22 +141,18 @@ def _read_page(
     deadline: float | None = None,
 ) -> PageResult:
     started = time.perf_counter()
-    quality = assess(image)
-
     variants = prepare(image)
+    # The deskew pass already measured the angle, so Hough does not run twice.
+    quality = assess(image, skew=variants[0].rotation_deg)
     best: EngineOutput = EngineOutput(text="", words=[], confidence=0.0)
     engine = Engine.NONE
     chosen = variants[0]
-
-    def score(output: EngineOutput) -> float:
-        chars = sum(len(word["text"]) for word in output.words)
-        return output.confidence * (1.0 + min(chars, 2000) / 2000.0)
 
     usable, _reason = primary.available()
     if usable:
         for variant in variants:
             output = primary.read(variant.image, settings.ocr_languages)
-            if output.words and score(output) > score(best):
+            if output.words and rank(output) > rank(best):
                 best, engine, chosen = output, Engine(primary.name), variant
             # A confident, substantial read does not need the second variant.
             if best.confidence >= 72.0 and len(best.words) >= 10:
@@ -187,7 +201,7 @@ def _read_page(
                 candidate.confidence >= best.confidence + 10.0
                 and len(candidate.words) >= max(5, len(best.words))
             )
-            if clearly_better and score(candidate) > score(best):
+            if clearly_better and rank(candidate) > rank(best):
                 best, engine, rotated_page = candidate, Engine(primary.name), True
 
     if (
@@ -265,6 +279,48 @@ def _summarise(pages: list[PageResult], settings: Settings) -> tuple[float, Stat
     return confidence, Status.EXTRACTED, sorted(issues)
 
 
+# A digital page is measured for layout only, so 150 dpi is plenty and costs a
+# quarter of the 300 dpi render that the engine needs.
+QUALITY_PREVIEW_DPI = 150
+
+
+def _digital_page(document, layer: TextLayer, index: int) -> PageResult:
+    """A page read from its own text layer: no engine, no capture advice."""
+    quality = assess(render_page(document, index, dpi=QUALITY_PREVIEW_DPI))
+    # A digital page was never photographed, so none of the camera advice applies.
+    quality.issues = []
+    return PageResult(
+        index=index,
+        text=layer.text,
+        words=[Word(**word, page=index) for word in layer.words],
+        confidence=100.0,
+        engine=Engine.PDF_TEXT,
+        psm=None,
+        quality=quality,
+        width=layer.width,
+        height=layer.height,
+        elapsed_ms=0,
+        warnings=[],
+    )
+
+
+def _text_layer_page(layer: TextLayer, read: PageResult) -> PageResult:
+    """Scrambled Indic text beats an empty page, so keep it as a last resort."""
+    return PageResult(
+        index=read.index,
+        text=layer.text,
+        words=[Word(**word, page=read.index) for word in layer.words],
+        confidence=60.0,
+        engine=Engine.PDF_TEXT,
+        psm=None,
+        quality=read.quality,
+        width=read.width,
+        height=read.height,
+        elapsed_ms=read.elapsed_ms,
+        warnings=[*read.warnings, IssueCode.LOW_CONFIDENCE],
+    )
+
+
 def ocr_bytes(data: bytes, filename: str, settings: Settings | None = None) -> DocumentResult:
     settings = settings or get_settings()
     started = time.perf_counter()
@@ -325,47 +381,18 @@ def ocr_bytes(data: bytes, filename: str, settings: Settings | None = None) -> D
                     )
                 extra_issues.append(IssueCode.TIMEOUT)
                 break
-            page = read_page(document, index)
+            layer = read_text_layer(document, index)
             # Trust a text layer only when its script extracts in logical order.
             # Indic layers are glyph-ordered, so they go through the engine.
-            if page.has_text_layer and not contains_indic(page.text):
-                quality = assess(page.image)
-                pages.append(
-                    PageResult(
-                        index=index,
-                        text=page.text,
-                        words=[Word(**word, page=index) for word in page.words],
-                        confidence=100.0,
-                        engine=Engine.PDF_TEXT,
-                        psm=None,
-                        quality=quality,
-                        width=int(page.image.shape[1]),
-                        height=int(page.image.shape[0]),
-                        elapsed_ms=0,
-                        # A digital page was never photographed, so none of the
-                        # capture-quality advice applies to it.
-                        warnings=[],
-                    )
-                )
-            else:
-                read = _read_page(page.image, index, primary, fallback, settings, deadline)
-                if not read.words and page.has_text_layer:
-                    # Scrambled text still beats no text at all; keep the layer as
-                    # a last resort rather than returning an empty page.
-                    read = PageResult(
-                        index=index,
-                        text=page.text,
-                        words=[Word(**word, page=index) for word in page.words],
-                        confidence=60.0,
-                        engine=Engine.PDF_TEXT,
-                        psm=None,
-                        quality=read.quality,
-                        width=read.width,
-                        height=read.height,
-                        elapsed_ms=read.elapsed_ms,
-                        warnings=[*read.warnings, IssueCode.LOW_CONFIDENCE],
-                    )
-                pages.append(read)
+            if layer.has_text_layer and not contains_indic(layer.text):
+                pages.append(_digital_page(document, layer, index))
+                continue
+            read = _read_page(
+                render_page(document, index), index, primary, fallback, settings, deadline
+            )
+            if not read.words and layer.has_text_layer:
+                read = _text_layer_page(layer, read)
+            pages.append(read)
 
         page_total = document.page_count
         document.close()
@@ -396,7 +423,7 @@ def ocr_bytes(data: bytes, filename: str, settings: Settings | None = None) -> D
 
     guidance: list[str] = []
     for issue in issues:
-        text = RETake_GUIDANCE.get(issue)
+        text = RETAKE_GUIDANCE.get(issue)
         if text and text not in guidance:
             guidance.append(text)
 

@@ -73,14 +73,16 @@ def text_contrast(gray: np.ndarray) -> float:
     return float(np.mean(paper) - np.mean(ink))
 
 
-def assess(gray: np.ndarray) -> PageQuality:
+def assess(gray: np.ndarray, skew: float | None = None) -> PageQuality:
+    """Score one page. `skew` lets a caller pass an angle it already measured."""
     if gray.ndim == 3:
         gray = cv2.cvtColor(gray, cv2.COLOR_BGR2GRAY)
 
     blur = float(cv2.Laplacian(gray, cv2.CV_64F).var())
     brightness = float(np.mean(gray))
     contrast = text_contrast(gray)
-    skew = estimate_skew(gray)
+    if skew is None:
+        skew = estimate_skew(gray)
     dpi = estimate_dpi(gray.shape[1])
 
     issues: list[IssueCode] = []

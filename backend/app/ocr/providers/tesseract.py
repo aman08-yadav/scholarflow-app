@@ -4,20 +4,7 @@ import numpy as np
 import pytesseract
 from pytesseract import Output
 
-from ..types import Engine
-from .base import EngineOutput, OcrProvider
-
-
-def _score(output: EngineOutput) -> float:
-    """Reward both confidence and the amount of text actually found.
-
-    A 99%-confident read of two characters is worse than a 70%-confident read of
-    a full page, so confidence alone is not a safe ranking key.
-    """
-    if not output.words:
-        return 0.0
-    chars = sum(len(word["text"]) for word in output.words)
-    return output.confidence * (1.0 + min(chars, 2000) / 2000.0)
+from .base import EngineOutput, OcrProvider, rank
 
 
 class TesseractProvider(OcrProvider):
@@ -26,12 +13,19 @@ class TesseractProvider(OcrProvider):
 
     def __init__(self, psm_candidates: list[int] | None = None) -> None:
         self.psm_candidates = psm_candidates or [3, 4, 6]
+        self._availability: tuple[bool, str] | None = None
 
     @property
     def supported_languages(self) -> set[str]:
         return self.supported
 
     def available(self) -> tuple[bool, str]:
+        """Probe once. The answer costs two subprocesses, and /health asks often."""
+        if self._availability is None:
+            self._availability = self._probe()
+        return self._availability
+
+    def _probe(self) -> tuple[bool, str]:
         try:
             version = str(pytesseract.get_tesseract_version()).splitlines()[0]
         except Exception as exc:  # noqa: BLE001 - reported verbatim to /health
@@ -58,6 +52,10 @@ class TesseractProvider(OcrProvider):
 
             words: list[dict] = []
             confidences: list[float] = []
+            # Keys are Tesseract's own block/paragraph/line numbers, which come
+            # back in reading order, so the text is rebuilt without a second run.
+            lines: dict[tuple[int, int, int], list[str]] = {}
+
             for i, raw in enumerate(data["text"]):
                 text = (raw or "").strip()
                 if not text:
@@ -79,21 +77,19 @@ class TesseractProvider(OcrProvider):
                     }
                 )
                 confidences.append(confidence)
+                key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
+                lines.setdefault(key, []).append(text)
 
             if not words:
                 continue
 
-            text = pytesseract.image_to_string(image, lang=languages, config=config)
             candidate = EngineOutput(
-                text=text.strip(),
+                text="\n".join(" ".join(parts) for parts in lines.values()),
                 words=words,
                 confidence=float(np.mean(confidences)),
                 psm=psm,
             )
-            if _score(candidate) > _score(best):
+            if rank(candidate) > rank(best):
                 best = candidate
 
         return best
-
-
-__all__ = ["TesseractProvider", "Engine"]

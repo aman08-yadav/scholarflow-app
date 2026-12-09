@@ -18,13 +18,14 @@ MIN_TEXT_LAYER_WORDS = 5
 
 
 @dataclass
-class PdfPage:
-    index: int
+class TextLayer:
+    """What a PDF page says without an engine, in 300 dpi pixel coordinates."""
+
     has_text_layer: bool
     text: str
     words: list[dict]
-    image: np.ndarray
-    zoom: float
+    width: int
+    height: int
 
 
 def contains_indic(text: str) -> bool:
@@ -42,11 +43,11 @@ def open_pdf(data: bytes) -> pymupdf.Document:
     return pymupdf.open(stream=data, filetype="pdf")
 
 
-def read_page(document: pymupdf.Document, index: int) -> PdfPage:
+def read_text_layer(document: pymupdf.Document, index: int) -> TextLayer:
+    """Read the text layer only. No page is rendered, so this is cheap."""
     page = document.load_page(index)
     raw_words = page.get_text("words")
     text = page.get_text("text").strip()
-
     has_layer = len(text) >= MIN_TEXT_LAYER_CHARS and len(raw_words) >= MIN_TEXT_LAYER_WORDS
 
     words: list[dict] = []
@@ -68,24 +69,24 @@ def read_page(document: pymupdf.Document, index: int) -> PdfPage:
                 }
             )
 
-    pixmap = page.get_pixmap(
-        matrix=pymupdf.Matrix(RENDER_ZOOM, RENDER_ZOOM), alpha=False
+    return TextLayer(
+        has_text_layer=has_layer,
+        text=text if has_layer else "",
+        words=words,
+        width=int(round(page.rect.width * RENDER_ZOOM)),
+        height=int(round(page.rect.height * RENDER_ZOOM)),
     )
+
+
+def render_page(document: pymupdf.Document, index: int, dpi: int = RENDER_DPI) -> np.ndarray:
+    page = document.load_page(index)
+    zoom = dpi / 72.0
+    pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
     image = np.frombuffer(pixmap.samples, dtype=np.uint8).reshape(
         pixmap.height, pixmap.width, pixmap.n
     )
     if pixmap.n == 4:
-        image = cv2.cvtColor(image, cv2.COLOR_RGBA2BGR)
-    elif pixmap.n == 1:
-        image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
-    else:
-        image = image.copy()
-
-    return PdfPage(
-        index=index,
-        has_text_layer=has_layer,
-        text=text if has_layer else "",
-        words=words,
-        image=image,
-        zoom=RENDER_ZOOM,
-    )
+        return cv2.cvtColor(image, cv2.COLOR_RGBA2BGR)
+    if pixmap.n == 1:
+        return cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+    return image.copy()

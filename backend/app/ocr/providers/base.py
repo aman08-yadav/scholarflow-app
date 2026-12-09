@@ -16,6 +16,18 @@ class EngineOutput:
     psm: int | None = None
 
 
+def rank(output: EngineOutput) -> float:
+    """Order two candidate reads of the same page.
+
+    A 99%-confident read of two characters is worse than a 70%-confident read of
+    a full page, so confidence alone is not a safe ranking key.
+    """
+    if not output.words:
+        return 0.0
+    chars = sum(len(word["text"]) for word in output.words)
+    return output.confidence * (1.0 + min(chars, 2000) / 2000.0)
+
+
 class OcrProvider(ABC):
     name: str
     languages: str

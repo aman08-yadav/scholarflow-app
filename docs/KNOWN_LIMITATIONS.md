@@ -8,16 +8,17 @@ measured; anything unmeasured is labelled as unmeasured.
 - **Measured so far on 60 of 156 documents** (marksheets and Aadhaar-type IDs,
   all three languages, 180 runs):
 
-  | Condition | CER | Field accuracy | Mean confidence | ms/page |
-  |---|---|---|---|---|
-  | clean PDF | 0.058 | 97.7% | 95.8 | 3348 |
-  | scanned PDF | 0.078 | 97.3% | 92.8 | 6875 |
-  | phone photo | 0.143 | 95.9% | 89.9 | 6404 |
+  | Condition | CER | Field accuracy | Mean confidence | ms/page | Documents |
+  |---|---|---|---|---|---|
+  | clean PDF | 0.058 | 97.7% | 95.8 | 2073 | 60 |
+  | scanned PDF | 0.052 | 98.8% | 93.8 | 4601 | 20 |
+  | phone photo | 0.112 | 96.2% | 90.9 | 3856 | 20 |
 
-  The clean row was re-measured after the Indic text-layer fix and covers 60
-  documents (English, Hindi, Punjabi). The scanned and photo rows are from the
-  earlier run of the same 60 documents. The full-corpus run is still pending, so
-  these are not final figures.
+  All three rows were re-measured after the Indic text-layer fix and the engine
+  refactor. The clean row covers 60 documents (English, Hindi, Punjabi); the
+  scanned and photo rows cover the first 20, so they are a smaller sample and
+  not directly comparable with the earlier 60-document figures. The full-corpus
+  run is still pending, so none of these are final numbers.
 
 - **Digital Indic PDFs are now re-read from the rendered page** (a text layer
   holding Devanagari or Gurmukhi is no longer trusted, because PyMuPDF returns
@@ -39,10 +40,14 @@ measured; anything unmeasured is labelled as unmeasured.
   base image; `/health` reports it unavailable. For Hindi and Punjabi there is
   no second engine, so a low-confidence read goes to review instead of to a
   fallback.
-- **Speed.** A scanned page takes roughly 9–13 seconds and a phone photo 5–8
-  seconds on this machine, because each page is read with several
-  page-segmentation modes and two preprocessing variants. This is a
+- **Speed.** Measured means: 2.1 s per clean page, 4.6 s per scanned page and
+  3.9 s per phone photo on this machine. A digital PDF page with an English text
+  layer takes about 50 ms because no engine runs. Each page is still read with
+  several page-segmentation modes and two preprocessing variants. This is a
   single-user demonstration service, not tuned for throughput.
+- **Digital pages are not quality-checked like photos.** A page read from its own
+  text layer is rendered at 150 dpi only to report layout numbers; the retake
+  advice is suppressed, because a PDF was never photographed.
 - **Page and size caps.** 10 pages and 5 MB per document, enforced in the API,
   plus a whole-request budget of 90 seconds (`SF_OCR_TIMEOUT_SECONDS`).
 - **The timeout cannot interrupt a single page.** It is checked before each page

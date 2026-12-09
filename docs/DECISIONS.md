@@ -101,3 +101,24 @@ When the upright read is weak, the page is tried at 90, 180 and 270 degrees and
 the word boxes are mapped back to the uploaded image. A rotated read wins only if
 it beats the upright read by 10 confidence points, which keeps a blurry page from
 being mislabelled as rotated.
+
+## D12 — A refactor pass before phase 3 (2026-12-09)
+
+Five real faults were fixed, each measured:
+
+- Tesseract ran twice per page-segmentation mode: `image_to_data` for boxes and
+then `image_to_string` for the same text. The text is now rebuilt from the data
+call. Mean page time fell from 6.9 s to 4.6 s on scans and 6.4 s to 3.9 s on
+photos, with field accuracy at 98.8% and 96.2% on the 20-document samples.
+- Engine availability was probed once per page, and each probe runs two
+subprocesses. It is now probed once per process, and providers are cached.
+- `SF_OCR_ENGINE` was ignored: the factory hardcoded Tesseract. The setting now
+selects the engine, and an unknown name stops the service at startup with a
+clear message instead of failing per page.
+- A PDF page with a trusted text layer was rendered at 300 dpi and then never
+read. It now renders at 150 dpi for layout numbers only. An English digital page
+takes about 50 ms.
+- Dead weight removed: `PdfPage.zoom`, `Preprocessed.scale`, `border_corrected`
+and `original_size`, `Document.to_json`, a duplicated page-scoring function, a
+second Hough skew pass per page, and a corpus branch that re-ran the same code
+for odd and even indices.

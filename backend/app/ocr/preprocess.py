@@ -25,10 +25,7 @@ class Preprocessed:
     image: np.ndarray
     gray: np.ndarray
     matrix: np.ndarray
-    scale: float
     rotation_deg: float
-    border_corrected: bool
-    original_size: tuple[int, int]
 
     def to_original(self, x: int, y: int, w: int, h: int) -> tuple[int, int, int, int]:
         inverse = np.linalg.inv(self.matrix)
@@ -142,16 +139,14 @@ def prepare(image: np.ndarray) -> list[Preprocessed]:
     text, so both a binarised and a grayscale variant are produced and the
     caller keeps whichever the engine read better.
     """
-    original_size = (image.shape[1], image.shape[0])
     working = image
     matrix = np.eye(3, dtype=np.float64)
-    border_corrected = False
 
     quad = detect_page_quad(image) if not corners_are_paper(image) else None
     if quad is not None:
         warped, warp_matrix = _warp_to_page(image, quad)
         if warped is not image:
-            working, matrix, border_corrected = warped, warp_matrix, True
+            working, matrix = warped, warp_matrix
 
     gray = cv2.cvtColor(working, cv2.COLOR_BGR2GRAY) if working.ndim == 3 else working
 
@@ -180,14 +175,7 @@ def prepare(image: np.ndarray) -> list[Preprocessed]:
         C=15,
     )
 
-    common = {
-        "gray": gray,
-        "matrix": matrix,
-        "scale": scale,
-        "rotation_deg": rotation,
-        "border_corrected": border_corrected,
-        "original_size": original_size,
-    }
+    common = {"gray": gray, "matrix": matrix, "rotation_deg": rotation}
     return [
         Preprocessed(image=binarised, **common),
         Preprocessed(image=clahe, **common),
