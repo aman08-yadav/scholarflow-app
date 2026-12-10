@@ -1,0 +1,18 @@
+# Render blueprint. The same image serves the web app and the API on one URL.
+# Free plan: no card, sleeps after 15 idle minutes, and the filesystem is
+# temporary, so applications and accounts reset on a restart.
+services:
+  - type: web
+    name: scholarflow
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health/live
+    envVars:
+      # The seeded admin password must not sit in a public repository, so Render
+      # makes one. Read it in the dashboard under Environment.
+      - key: SF_ADMIN_PASSWORD
+        generateValue: true
+      - key: SF_DEMO_PASSWORD
+        generateValue: true
