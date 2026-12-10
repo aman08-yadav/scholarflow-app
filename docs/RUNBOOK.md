@@ -40,6 +40,13 @@ cd web
 LIVE_URL=https://<random>.trycloudflare.com npx playwright test
 ```
 
+With `LIVE_URL` set, the config sets `ignoreHTTPSErrors`. A local TLS inspector
+replaces the tunnel certificate on this machine, so a checked run fails with
+`ERR_CERT_AUTHORITY_INVALID`. Localhost runs check certificates normally.
+
+A run over the tunnel can also fail with `ERR_NETWORK_CHANGED` when the network
+interface changes mid-test. Run the spec again.
+
 The test drives the public URL and checks, in order: the health chip reports a
 passing self-test, a phone photo uploads, the upload is stored, the stored id can
 be looked up again, OCR returns text and a verdict, and word boxes plus the word
