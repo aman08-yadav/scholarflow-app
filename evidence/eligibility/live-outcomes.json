@@ -1,6 +1,6 @@
 {
-  "url": "http://127.0.0.1:8000",
-  "generatedAt": "2026-12-10T05:16:48.794Z",
+  "url": "https://scholarflow-production-7bc2d52a.up.railway.app",
+  "generatedAt": "2026-12-10T05:51:35.879Z",
   "outcomes": {
     "applicant-a": "LIKELY_ELIGIBLE",
     "applicant-b": "LIKELY_INELIGIBLE",

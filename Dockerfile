@@ -1,5 +1,8 @@
 # One image serves the API and the built web app, so a deployment has a single
 # URL and no cross-origin rules to get wrong.
+#
+# Build from the repository root: docker build -t scholarflow .
+# A host such as Railway picks this file up automatically.
 FROM node:22-slim AS web
 
 WORKDIR /web
@@ -31,20 +34,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-COPY requirements.txt ./
+COPY backend/requirements.txt ./
 # This network drops connections mid-download; retries and a longer timeout turn
 # a transient index failure into a slow build instead of a failed one.
 ENV PIP_DEFAULT_TIMEOUT=60 \
     PIP_RETRIES=10
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app ./app
+COPY backend/app ./app
 COPY --from=web /web/dist ./web
 
 RUN useradd --create-home --uid 10001 ocr \
     && mkdir -p /data/uploads /data/schemes /data/applications /data/accounts \
     && chown -R ocr:ocr /data /app
-USER ocr
+
+# Starts as root only to take ownership of a mounted data disk, then drops to
+# the app user. See backend/entrypoint.sh.
+COPY backend/entrypoint.sh /app/entrypoint.sh
+RUN chmod 755 /app/entrypoint.sh
 
 ENV PORT=8000
 EXPOSE 8000
@@ -53,4 +60,5 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${PORT}/health/live" || exit 1
 
 # A host such as Railway picks the port through $PORT.
+ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

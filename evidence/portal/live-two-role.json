@@ -1,6 +1,6 @@
 {
-  "url": "http://127.0.0.1:8000",
-  "applicationId": "a97e606f56f4",
+  "url": "https://scholarflow-production-7bc2d52a.up.railway.app",
+  "applicationId": "ff3681c656d3",
   "decision": "APPROVED",
-  "reason": "Income and marksheet agree with the documents. Approved for one year. Ref a97e606f56f4."
+  "reason": "Income and marksheet agree with the documents. Approved for one year. Ref ff3681c656d3."
 }
