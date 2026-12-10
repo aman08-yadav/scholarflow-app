@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -15,6 +16,7 @@ from .api_rules import router as rules_router
 from .config import get_settings
 from .ocr import OcrError, ocr_bytes
 from .ocr.pipeline import build_providers, detect_mime
+from .site import StripApiPrefix, mount_web
 from .storage import find, save
 
 settings = get_settings()
@@ -44,6 +46,8 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+# Added last, so it runs first: `/api/health` reaches the `/health` route.
+app.add_middleware(StripApiPrefix)
 
 
 def _self_test_note() -> np.ndarray:
@@ -154,3 +158,10 @@ def upload_info(upload_id: str) -> JSONResponse:
             content={"error": "NOT_FOUND", "message": "No stored upload has that id."},
         )
     return JSONResponse(metadata)
+
+
+# The built web app, served last so every API route is matched first. Without a
+# build (a bare API checkout) this is skipped and the service stays API-only.
+_web_dir = Path(settings.web_dir)
+if not mount_web(app, _web_dir):
+    logger.info("no web build at %s; serving the API only", _web_dir.resolve())

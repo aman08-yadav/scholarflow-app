@@ -1,0 +1,16 @@
+# Keep the deploy build small: only source and the Dockerfile are needed.
+.git
+.venv
+.data
+.tools
+.logs
+evidence
+corpus/out
+fixtures
+docs
+**/node_modules
+**/dist
+**/__pycache__
+**/test-results
+web/node_modules
+backend/tests

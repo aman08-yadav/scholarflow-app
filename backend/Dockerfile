@@ -1,3 +1,14 @@
+# One image serves the API and the built web app, so a deployment has a single
+# URL and no cross-origin rules to get wrong.
+FROM node:22-slim AS web
+
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -28,15 +39,18 @@ ENV PIP_DEFAULT_TIMEOUT=60 \
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY --from=web /web/dist ./web
 
 RUN useradd --create-home --uid 10001 ocr \
-    && mkdir -p /data/uploads /data/schemes /data/applications \
-    && chown -R ocr:ocr /data
+    && mkdir -p /data/uploads /data/schemes /data/applications /data/accounts \
+    && chown -R ocr:ocr /data /app
 USER ocr
 
+ENV PORT=8000
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8000/health/live || exit 1
+    CMD curl -fsS "http://127.0.0.1:${PORT}/health/live" || exit 1
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# A host such as Railway picks the port through $PORT.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

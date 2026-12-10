@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     applications_dir: str = "/data/applications"
     # Users, sessions and notifications for the applicant and admin roles.
     accounts_dir: str = "/data/accounts"
+    # The built web app. The image puts it at /app/web; empty means API only.
+    web_dir: str = "web"
     # A value read below this confidence cannot decide a rule.
     rule_min_confidence: float = 60.0
     # A rule may only make someone ineligible above this confidence.
